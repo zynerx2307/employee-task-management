@@ -6,6 +6,7 @@ from app.routes import router
 from app.auth_routes import router as auth_router
 from app.user_routes import router as user_router
 
+
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
