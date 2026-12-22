@@ -15,7 +15,10 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "https://frontend-moinxx00-dev.apps.rm1.0a51.p1.openshiftapps.com",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
