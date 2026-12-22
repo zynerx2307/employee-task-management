@@ -1,34 +1,34 @@
 
 services:
-  app:
-    build: .
-    container_name: employee_task_app
-    ports:
-      - "8000:8000"
-    volumes:
-      - .:/app
-    environment:
-      DATABASE_URL: postgresql+psycopg2://admin:password@db:5432/employee_db
-    depends_on:
-      db:
-        condition: service_healthy
-
   db:
     image: postgres:16
-    container_name: employee_postgres
+    container_name: employee-db
     environment:
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: password
       POSTGRES_DB: employee_db
-    ports:
-      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U admin -d employee_db"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+    ports:
+      - "5432:5432"
+
+  backend:
+    image: employee-backend
+    container_name: employee-backend
+    environment:
+      DATABASE_URL: postgresql+psycopg2://admin:password@db:5432/employee_db
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+
+  frontend:
+    image: employee-frontend
+    container_name: employee-frontend
+    ports:
+      - "8080:8080"
+    depends_on:
+      - backend
 
 volumes:
   postgres_data:
