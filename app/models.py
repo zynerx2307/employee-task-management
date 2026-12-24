@@ -1,4 +1,3 @@
-
 from sqlalchemy import String, Integer, Boolean
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
@@ -10,22 +9,31 @@ class Task(Base):
     id: Mapped[int] = mapped_column(
         Integer, primary_key=True, index=True
     )
-    title: Mapped[str] = mapped_column(String(200), nullable=False)
+
+    title: Mapped[str] = mapped_column(
+        String(200), nullable=False
+    )
+
     description: Mapped[str | None] = mapped_column(
         String(500), nullable=True
     )
+
     status: Mapped[str] = mapped_column(
-    String(50),
-    default="Assigned",
-    nullable=False
+        String(50),
+        default="Assigned",
+        nullable=False
     )
-    assigned_to: Mapped[str] = mapped_column(
-        String(100), nullable=False
+
+    # Stores the employee's users.id
+    assigned_to: Mapped[int | None] = mapped_column(
+        Integer, nullable=True
     )
+
     failure_reason: Mapped[str | None] = mapped_column(
-    String(2000),
-    nullable=True
+        String(2000),
+        nullable=True
     )
+
 
 class User(Base):
     __tablename__ = "users"

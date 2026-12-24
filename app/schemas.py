@@ -1,16 +1,16 @@
-from pydantic import BaseModel, ConfigDict, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class TaskCreate(BaseModel):
     title: str
     description: str | None = None
-    assigned_to: str
+    assigned_to: int
 
 
 class TaskUpdate(BaseModel):
     title: str | None = None
     description: str | None = None
-    assigned_to: str | None = None
+    assigned_to: int | None = None
 
 
 class TaskResponse(BaseModel):
@@ -18,14 +18,16 @@ class TaskResponse(BaseModel):
     title: str
     description: str | None = None
     status: str
-    assigned_to: str
+    assigned_to: int
     failure_reason: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
 
 class UserResponse(BaseModel):
     id: int
@@ -41,13 +43,10 @@ class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-from pydantic import BaseModel, ConfigDict, Field
-
-
 class EmployeeCreate(BaseModel):
     employee_id: str = Field(min_length=2, max_length=50)
     full_name: str = Field(min_length=2, max_length=150)
-    email: str
+    email: EmailStr
     phone_number: str | None = None
     department: str
     job_title: str
@@ -56,7 +55,7 @@ class EmployeeCreate(BaseModel):
 
 class EmployeeUpdate(BaseModel):
     full_name: str | None = None
-    email: str | None = None
+    email: EmailStr | None = None
     phone_number: str | None = None
     department: str | None = None
     job_title: str | None = None
@@ -64,5 +63,3 @@ class EmployeeUpdate(BaseModel):
 
 class EmployeeStatusUpdate(BaseModel):
     is_active: bool
-    
-    

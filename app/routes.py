@@ -1,10 +1,14 @@
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Task, User
-from app.schemas import TaskCreate, TaskUpdate, TaskResponse
+from app.schemas import (
+    TaskCreate,
+    TaskUpdate,
+    TaskResponse,
+    EmployeeStatusUpdate,
+)
 from app.security import get_current_user, get_current_admin
 
 router = APIRouter(prefix="/api/v1/tasks", tags=["Tasks"])
@@ -20,9 +24,8 @@ def create_task(
     db: Session = Depends(get_db),
     current_admin: User = Depends(get_current_admin)
 ):
-
     employee = db.query(User).filter(
-        User.full_name == task.assigned_to,
+        User.id == task.assigned_to,
         User.role == "Employee",
         User.is_active == True
     ).first()
@@ -36,7 +39,7 @@ def create_task(
     new_task = Task(
         title=task.title,
         description=task.description,
-        assigned_to=employee.full_name,
+        assigned_to=employee.id,
         status="Assigned"
     )
 
@@ -68,7 +71,6 @@ def get_my_tasks(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-
     if current_user.role != "Employee":
         raise HTTPException(
             status_code=403,
@@ -76,7 +78,7 @@ def get_my_tasks(
         )
 
     return db.query(Task).filter(
-        Task.assigned_to == current_user.full_name
+        Task.assigned_to == current_user.id
     ).all()
 
 
@@ -84,14 +86,16 @@ def get_my_tasks(
 # EMPLOYEE UPDATES TASK STATUS
 # --------------------------------------------------
 
-@router.patch("/{task_id}/employee-status", response_model=TaskResponse)
+@router.patch(
+    "/{task_id}/employee-status",
+    response_model=TaskResponse
+)
 def update_employee_task_status(
     task_id: int,
-    update_data: dict,
+    update_data: EmployeeStatusUpdate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-
     if current_user.role != "Employee":
         raise HTTPException(
             status_code=403,
@@ -100,7 +104,7 @@ def update_employee_task_status(
 
     task = db.query(Task).filter(
         Task.id == task_id,
-        Task.assigned_to == current_user.full_name
+        Task.assigned_to == current_user.id
     ).first()
 
     if not task:
@@ -109,22 +113,19 @@ def update_employee_task_status(
             detail="Task not found or not assigned to you"
         )
 
-    new_status = update_data.get("status")
-    failure_reason = update_data.get("failure_reason")
+    new_status = update_data.status
+    failure_reason = update_data.failure_reason
 
     if task.status == "Assigned" and new_status == "In Progress":
-
         task.status = "In Progress"
         task.failure_reason = None
 
     elif task.status == "In Progress" and new_status == "Completed":
-
         task.status = "Completed"
         task.failure_reason = None
 
     elif task.status == "In Progress" and new_status == "Failed":
-
-        if not isinstance(failure_reason, str) or not failure_reason.strip():
+        if not failure_reason or not failure_reason.strip():
             raise HTTPException(
                 status_code=400,
                 detail="Failure reason is mandatory"
@@ -161,8 +162,9 @@ def get_task(
     db: Session = Depends(get_db),
     current_admin: User = Depends(get_current_admin)
 ):
-
-    task = db.query(Task).filter(Task.id == task_id).first()
+    task = db.query(Task).filter(
+        Task.id == task_id
+    ).first()
 
     if not task:
         raise HTTPException(
@@ -184,8 +186,9 @@ def update_task(
     db: Session = Depends(get_db),
     current_admin: User = Depends(get_current_admin)
 ):
-
-    task = db.query(Task).filter(Task.id == task_id).first()
+    task = db.query(Task).filter(
+        Task.id == task_id
+    ).first()
 
     if not task:
         raise HTTPException(
@@ -197,7 +200,7 @@ def update_task(
 
     if "assigned_to" in update_data:
         employee = db.query(User).filter(
-            User.full_name == update_data["assigned_to"],
+            User.id == update_data["assigned_to"],
             User.role == "Employee",
             User.is_active == True
         ).first()
@@ -208,7 +211,7 @@ def update_task(
                 detail="Assigned employee does not exist or is inactive"
             )
 
-        update_data["assigned_to"] = employee.full_name
+        update_data["assigned_to"] = employee.id
 
     for key, value in update_data.items():
         setattr(task, key, value)
@@ -229,8 +232,9 @@ def delete_task(
     db: Session = Depends(get_db),
     current_admin: User = Depends(get_current_admin)
 ):
-
-    task = db.query(Task).filter(Task.id == task_id).first()
+    task = db.query(Task).filter(
+        Task.id == task_id
+    ).first()
 
     if not task:
         raise HTTPException(

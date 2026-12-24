@@ -131,6 +131,15 @@ function App() {
     [employeeRecords]
   );
 
+  // Task records store the assigned employee's numeric user ID.
+  // Resolve that ID to a readable name for the admin dashboard.
+  function getEmployeeName(employeeId) {
+    const employee = employeeRecords.find(
+      (item) => Number(item.id) === Number(employeeId)
+    );
+    return employee?.full_name || (employeeId ? `Employee #${employeeId}` : "Unassigned");
+  }
+
   const filteredEmployees = useMemo(() => {
     const employeesOnly = employeeRecords.filter(
       (employee) => employee.role === "Employee"
@@ -156,9 +165,11 @@ function App() {
     return tasks.filter((task) => {
       const search = searchTerm.toLowerCase();
 
+      const assignedEmployeeName = getEmployeeName(task.assigned_to);
       const matchesSearch =
         task.title?.toLowerCase().includes(search) ||
-        task.assigned_to?.toLowerCase().includes(search) ||
+        assignedEmployeeName.toLowerCase().includes(search) ||
+        String(task.assigned_to ?? "").includes(search) ||
         task.description?.toLowerCase().includes(search);
 
       const matchesStatus =
@@ -168,7 +179,7 @@ function App() {
 
       return matchesSearch && matchesStatus;
     });
-  }, [tasks, searchTerm, statusFilter]);
+  }, [tasks, employeeRecords, searchTerm, statusFilter]);
 
   function updateForm(event) {
     const { name, value } = event.target;
@@ -187,7 +198,7 @@ function App() {
     setForm({
       title: task.title || "",
       description: task.description || "",
-      assigned_to: task.assigned_to || "",
+      assigned_to: String(task.assigned_to ?? ""),
       status: "Assigned",
     });
 
@@ -217,11 +228,11 @@ function App() {
       const response = await fetch(url, {
         method: isEditing ? "PUT" : "POST",
         headers: getAuthHeaders(true),
-        body: JSON.stringify(
-          isEditing
-            ? { title: form.title, description: form.description, assigned_to: form.assigned_to }
-            : { title: form.title, description: form.description, assigned_to: form.assigned_to }
-        ),
+        body: JSON.stringify({
+          title: form.title,
+          description: form.description,
+          assigned_to: Number(form.assigned_to),
+        }),
       });
 
       if (!response.ok) {
@@ -778,11 +789,11 @@ function App() {
                             <td>
                               <div className="assignee">
                                 <div className="assignee-avatar">
-                                  {(task.assigned_to || "?")
-                                    .slice(0, 1)
-                                    .toUpperCase()}
+                                  {getEmployeeName(task.assigned_to)
+                                  .slice(0, 1)
+                                  .toUpperCase()}
                                 </div>
-                                <span>{task.assigned_to}</span>
+                                <span>{getEmployeeName(task.assigned_to)}</span>
                               </div>
                             </td>
                             <td>
@@ -1098,16 +1109,16 @@ function App() {
                 >
                   <option value="">Select an active employee</option>
                   {activeEmployees.map((employee) => (
-                    <option key={employee.id} value={employee.full_name}>
+                    <option key={employee.id} value={String(employee.id)}>
                       {employee.full_name} ({employee.employee_id})
                     </option>
                   ))}
                   {form.assigned_to &&
                     !activeEmployees.some(
-                      (employee) => employee.full_name === form.assigned_to
+                      (employee) => String(employee.id) === String(form.assigned_to)
                     ) && (
-                      <option value={form.assigned_to}>
-                        {form.assigned_to} (existing assignment)
+                      <option value={String(form.assigned_to)}>
+                        {getEmployeeName(form.assigned_to)} (existing assignment)
                       </option>
                     )}
                 </select>
